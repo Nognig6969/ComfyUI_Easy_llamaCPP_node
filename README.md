@@ -1,5 +1,6 @@
-# ComfyUI llama.cpp Managed Node
+# ComfyUI Easy llamacpp Node
 
+Fully vibe coded.
 A ComfyUI custom node that starts a local [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` on demand, sends it a text and/or image prompt, returns the reply as a `STRING`, and (by default) shuts the server down again so downstream image-generation nodes can reclaim the VRAM.
 
 - Text chat and vision (multimodal) prompts with up to 4 image inputs
@@ -22,7 +23,7 @@ The node needs nothing beyond what ComfyUI already installs (`torch`, `numpy`, `
 
 ```
 cd ComfyUI/custom_nodes
-git clone <this repository's URL>
+git clone https://github.com/Nognig6969/ComfyUI_Easy_llamaCPP_node.git
 ```
 
 The folder must end up at `ComfyUI/custom_nodes/ComfyUI_LlamaCpp_Node/`. Then set up the config below and restart ComfyUI.
