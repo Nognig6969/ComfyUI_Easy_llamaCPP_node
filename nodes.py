@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import gc
 import io
 import json
 import os
@@ -210,6 +211,17 @@ def _gpu_memory_text():
     return "unavailable (nvidia-smi not found or failed)"
 
 
+def _free_comfyui_vram():
+    """Unload ComfyUI's cached models so llama.cpp sees as much free VRAM as possible at launch."""
+    try:
+        import comfy.model_management as model_management
+        model_management.unload_all_models()
+        gc.collect()
+        model_management.soft_empty_cache()
+    except Exception as exc:
+        _warn_once(f"Could not free ComfyUI VRAM before launching llama-server: {exc}")
+
+
 class _ServerManager:
     def __init__(self):
         self.process = None
@@ -406,6 +418,7 @@ class LlamaCppVisionNode:
                 "frequency_penalty": ("FLOAT", {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.01}),
                 "presence_penalty": ("FLOAT", {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.01}),
                 "stop_sequences": ("STRING", {"default": "", "multiline": True}),
+                "free_comfyui_vram": ("BOOLEAN", {"default": False}),
             },
         }
 
@@ -419,7 +432,8 @@ class LlamaCppVisionNode:
                 flash_attention, gpu_layers, n_cpu_moe, reasoning, unload_after_run, unload_after_idle_minutes,
                 server_port, startup_timeout,
                 image_1=None, image_2=None, image_3=None, image_4=None,
-                typical_p=1.0, frequency_penalty=0.0, presence_penalty=0.0, stop_sequences=""):
+                typical_p=1.0, frequency_penalty=0.0, presence_penalty=0.0, stop_sequences="",
+                free_comfyui_vram=False):
         cfg = _config()
         model_path = _resolve_model(cfg, model)
         if not model_path.is_file():
@@ -459,7 +473,15 @@ class LlamaCppVisionNode:
         run_started = time.perf_counter()
         startup_info = {"reused": False, "startup_seconds": 0.0, "log_lines": []}
         try:
+            server_running = _MANAGER.process is not None and _MANAGER.process.poll() is None
+            if free_comfyui_vram and not server_running:
+                _free_comfyui_vram()
+            gpu_before = None if server_running else _gpu_memory_text()
             startup_info = _MANAGER.start(cmd, key, host, port, int(startup_timeout))
+            if not startup_info["reused"]:
+                print(f"[llama.cpp] GPU memory before launch: {gpu_before}")
+                print(f"[llama.cpp] Server command: {subprocess.list2cmdline(cmd)}")
+                print(f"[llama.cpp] GPU memory after model load: {_gpu_memory_text()}")
             content = []
             for index, img in enumerate((image_1, image_2, image_3, image_4), start=1):
                 if img is not None:
