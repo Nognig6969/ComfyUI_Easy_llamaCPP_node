@@ -1,0 +1,16 @@
+{
+  "model_directories": [
+    {
+      "label": "ComfyUI",
+      "path": "C:/path/to/ComfyUI/models/LLM"
+    },
+    {
+      "label": "Extra Models",
+      "path": "D:/path/to/other/gguf/models"
+    }
+  ],
+  "llama_server_exe": "C:/path/to/llama.cpp/llama-server.exe",
+  "host": "127.0.0.1",
+  "port": 17690,
+  "startup_timeout": 600
+}
