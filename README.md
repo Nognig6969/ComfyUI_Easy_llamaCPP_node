@@ -7,7 +7,9 @@ A ComfyUI custom node that starts a local [llama.cpp](https://github.com/ggml-or
 - Models are picked from dropdowns that list the `.gguf` files in your configured folders
 - The server is started, reused when settings are unchanged, and stopped automatically
 - Prints llama.cpp's own prompt / generation speed after every run
-"Node.jpg"
+
+![llama.cpp node](Node.jpg)
+
 ## Requirements
 
 - ComfyUI
